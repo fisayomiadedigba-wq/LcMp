@@ -1,0 +1,24 @@
+{
+  "name": "SMp - Student Marketplace",
+  "short_name": "SMp",
+  "description": "A marketplace connecting buyers and sellers with order tracking, secure delivery codes, in-app chat, seller verification, and paid ad placements.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4F46E5",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
