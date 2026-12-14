@@ -1,20 +1,73 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Student Marketplace (SMp)
 
-# Run and deploy your AI Studio app
+A student marketplace application built with React, Express, Firebase, and Cloudinary. Features include product listings, secure escrow payments, and user authentication.
 
-This contains everything you need to run your app locally.
+## Features
 
-View your app in AI Studio: https://ai.studio/apps/abfb0d1f-6b5c-403f-a5ec-d15528a1d551
+- **User Authentication**: Firebase-based sign-in/sign-up
+- **Product Listings**: Browse and list items for sale
+- **Escrow System**: Secure 4-digit PIN verification for order delivery
+- **Media Uploads**: Cloudinary integration for product images
+- **Payment Integration**: Flutterwave for secure transactions
+- **Real-time Database**: Firestore for data persistence
 
-## Run Locally
+## Prerequisites
 
-**Prerequisites:**  Node.js
+- Node.js (v22 or higher recommended)
+- npm or pnpm
+- Firebase project with Authentication and Firestore enabled
+- Cloudinary account for media uploads
 
+## Installation
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/fisayomiadedigba-wq/LcMp.git
+   cd LcMp
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Create a `.env` file in the root directory and add your configuration:
+   ```env
+   VITE_FIREBASE_API_KEY=your_firebase_api_key
+   VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+   VITE_FIREBASE_PROJECT_ID=your_project_id
+   VITE_FIREBASE_STORAGE_BUCKET=your_bucket.appspot.com
+   VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+   VITE_FIREBASE_APP_ID=your_app_id
+
+   VITE_CLOUDINARY_CLOUD_NAME=your_cloud_name
+   VITE_CLOUDINARY_UPLOAD_PRESET=your_upload_preset
+   ```
+
+   See `.env.example` for reference.
+
+## Running the App
+
+Development mode:
+```bash
+npm run dev
+```
+
+The server will start on `http://localhost:3000`
+
+## Build for Production
+
+```bash
+npm run build
+npm start
+```
+
+## Tech Stack
+
+- **Frontend**: React 19, Vite, TailwindCSS
+- **Backend**: Express.js
+- **Authentication**: Firebase Auth
+- **Database**: Firestore
+- **Storage**: Cloudinary
+- **Payments**: Flutterwave
+- **Language**: TypeScript
