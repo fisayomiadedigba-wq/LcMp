@@ -1,0 +1,179 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function hasUserProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function userRole() {
+      return hasUserProfile() ? userProfile().get("role", "customer") : "customer";
+    }
+
+    function userSellerName() {
+      return hasUserProfile() ? userProfile().get("sellerName", "") : "";
+    }
+
+    function isAdmin() {
+      return signedIn() && userRole() == "admin";
+    }
+
+    function isSeller() {
+      return signedIn() && userRole() == "seller";
+    }
+
+    function isVerifiedSeller() {
+      return isSeller() && hasUserProfile() && userProfile().get("verificationStatus", "") == "approved";
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow create: if signedIn() && request.auth.uid == userId;
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow update: if signedIn() &&
+        (isAdmin() ||
+         (request.auth.uid == userId &&
+          request.resource.data.get("role", resource.data.role) == resource.data.role));
+      allow delete: if isAdmin();
+    }
+
+    // Categories collection
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Products collection
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isVerifiedSeller();
+      allow update: if (isVerifiedSeller() && (resource.data.sellerUid == request.auth.uid || resource.data.sellerId == userSellerName())) ||
+        isAdmin() ||
+        (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["stock", "updatedAt"]));
+      allow delete: if (isVerifiedSeller() && (resource.data.sellerUid == request.auth.uid || resource.data.sellerId == userSellerName())) || isAdmin();
+    }
+
+    // Orders collection
+    match /orders/{orderId} {
+      allow create: if signedIn() && request.resource.data.customerUid == request.auth.uid;
+      allow read: if signedIn() &&
+        (resource.data.customerUid == request.auth.uid ||
+         (userSellerName() != "" && resource.data.sellerId == userSellerName()) ||
+         isAdmin());
+      allow update: if signedIn() &&
+        (resource.data.customerUid == request.auth.uid ||
+         (userSellerName() != "" && resource.data.sellerId == userSellerName()) ||
+         isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Server-protected delivery PINs (never readable by sellers)
+    match /orderSecrets/{orderId} {
+      allow create: if signedIn() && request.resource.data.customerUid == request.auth.uid;
+      allow read: if signedIn() && (resource.data.customerUid == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // Messages collection
+    match /messages/{messageId} {
+      allow create: if signedIn();
+      allow read: if signedIn() &&
+        (resource.data.from == request.auth.uid ||
+         resource.data.to == request.auth.uid ||
+         (userSellerName() != "" && resource.data.from == userSellerName()) ||
+         (userSellerName() != "" && resource.data.to == userSellerName()) ||
+         isAdmin());
+      allow update: if signedIn() &&
+        (resource.data.from == request.auth.uid ||
+         resource.data.to == request.auth.uid ||
+         (userSellerName() != "" && resource.data.from == userSellerName()) ||
+         (userSellerName() != "" && resource.data.to == userSellerName()) ||
+         isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Vendors & Student verifications collection
+    match /vendors/{vendorId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if signedIn() &&
+        (isAdmin() ||
+         (resource.data.ownerUid == request.auth.uid &&
+          request.resource.data.ownerUid == request.auth.uid));
+      allow delete: if isAdmin();
+    }
+
+    // Promotions collection
+    match /promotions/{promotionId} {
+      allow read: if true;
+      allow create: if isSeller() || isAdmin();
+      allow update: if signedIn() &&
+        (resource.data.vendorUid == request.auth.uid ||
+         (userSellerName() != "" && resource.data.vendor == userSellerName()) ||
+         isAdmin());
+      allow delete: if signedIn() &&
+        (resource.data.vendorUid == request.auth.uid ||
+         (userSellerName() != "" && resource.data.vendor == userSellerName()) ||
+         isAdmin());
+    }
+
+    // Favorites collection
+    match /favorites/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Reviews collection
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Refunds collection
+    match /refunds/{id} {
+      allow create: if signedIn() && request.resource.data.customerUid == request.auth.uid;
+      allow read: if signedIn() &&
+        (resource.data.customerUid == request.auth.uid ||
+         (userSellerName() != "" && resource.data.vendor == userSellerName()) ||
+         isAdmin());
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Wallet transactions collection
+    match /walletTransactions/{id} {
+      allow create: if signedIn() && userSellerName() != "" && request.resource.data.vendor == userSellerName();
+      allow read: if signedIn() && ((userSellerName() != "" && resource.data.vendor == userSellerName()) || isAdmin());
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Notifications collection
+    match /notifications/{id} {
+      allow create: if (signedIn() && request.resource.data.userId == request.auth.uid) || isAdmin();
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Saved items (duplicate of favorites - kept for compatibility)
+    match /savedItems/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}

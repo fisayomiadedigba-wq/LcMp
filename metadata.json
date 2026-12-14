@@ -1,0 +1,6 @@
+{
+  "name": "SMp - Student Marketplace",
+  "description": "A marketplace connecting buyers and sellers with order tracking, secure delivery codes, in-app chat, seller verification, and paid ad placements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
