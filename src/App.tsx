@@ -562,7 +562,7 @@ function AuthScreen({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={`you@university.edu`}
+                  placeholder={`you@gmail.com`}
                 />
               </label>
               {mode !== "reset" && (
@@ -1560,6 +1560,7 @@ function CustomerApp({
                         setSelectedSize(prod.sizes?.[0] || "");
                         setActivePhotoIndex(0);
                         setProductDetailModal(prod);
+                        setPage("product-detail");
                       }}
                     />
                   ))}
@@ -1633,7 +1634,7 @@ function CustomerApp({
                           setSelectedColor(prod.colors?.[0] || "");
                           setSelectedSize(prod.sizes?.[0] || "");
                           setActivePhotoIndex(0);
-                          setProductDetailModal(prod);
+                          setSelectedProduct(prod);
                         }}
                       />
                     ))}
@@ -1787,7 +1788,7 @@ function CustomerApp({
                       setSelectedColor(prod.colors?.[0] || "");
                       setSelectedSize(prod.sizes?.[0] || "");
                       setActivePhotoIndex(0);
-                      setProductDetailModal(prod);
+                      setSelectedProduct(prod);
                     }}
                   />
                 ))}
@@ -2042,6 +2043,7 @@ function CustomerApp({
                         setSelectedSize(prod.sizes?.[0] || "");
                         setActivePhotoIndex(0);
                         setProductDetailModal(prod);
+                        setPage("product-detail");
                       }}
                     />
                   );
@@ -2301,7 +2303,7 @@ function CustomerApp({
                       setSelectedColor(prod.colors?.[0] || "");
                       setSelectedSize(prod.sizes?.[0] || "");
                       setActivePhotoIndex(0);
-                      setProductDetailModal(prod);
+                      setSelectedProduct(prod);
                     }}
                   />
                 ))}
@@ -2683,24 +2685,20 @@ function CustomerApp({
           </div>
         </div>
       )}
-      {productDetailModal && (() => {
+      {page === "product-detail" && productDetailModal && (() => {
         const detailPhotos = getProductImages(productDetailModal);
         const currentPhoto = detailPhotos[activePhotoIndex] || detailPhotos[0];
+        const productReviews = reviews.filter((r) => r.productId === productDetailModal.id);
+        const avgRating = productReviews.length > 0
+          ? productReviews.reduce((sum, r) => sum + r.rating, 0) / productReviews.length
+          : 0;
         return (
-        <div className="modal-backdrop">
-          <div className="modal">
-            <button
-              type="button"
-              className="modal-close"
-              onClick={() => {
-                setProductDetailModal(null);
-                setSelectedColor("");
-                setSelectedSize("");
-                setActivePhotoIndex(0);
-              }}
-            >
-              <X />
+          <>
+            <button className="button ghost" onClick={() => setPage("home")} style={{ marginBottom: "16px" }}>
+              <ArrowLeft size={18} style={{ marginRight: "8px" }} />
+              Back
             </button>
+            <div className="panel" style={{ padding: "20px" }}>
             <div className="gallery-main">
               <ProductThumb
                 src={currentPhoto}
@@ -2868,8 +2866,59 @@ function CustomerApp({
                 <Store size={15} /> View store
               </button>
             </div>
-          </div>
-        </div>
+            </div>
+            <div className="panel" style={{ padding: "20px", marginTop: "16px" }}>
+              <h3 style={{ marginBottom: "12px" }}>Rating & Reviews</h3>
+              {productReviews.length > 0 ? (
+                <>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
+                    <div style={{ display: "flex", gap: "2px" }}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          size={18}
+                          fill={star <= Math.round(avgRating) ? "var(--primary)" : "none"}
+                          color={star <= Math.round(avgRating) ? "var(--primary)" : "var(--line)"}
+                        />
+                      ))}
+                    </div>
+                    <span style={{ fontWeight: "600" }}>{avgRating.toFixed(1)}</span>
+                    <span className="muted">({productReviews.length} {productReviews.length === 1 ? 'review' : 'reviews'})</span>
+                  </div>
+                  <div className="stack">
+                    {productReviews.map((review) => (
+                      <div key={review.id} style={{ padding: "12px", background: "var(--soft)", borderRadius: "8px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                          <div style={{ display: "flex", gap: "2px" }}>
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star
+                                key={star}
+                                size={14}
+                                fill={star <= review.rating ? "var(--primary)" : "none"}
+                                color={star <= review.rating ? "var(--primary)" : "var(--line)"}
+                              />
+                            ))}
+                          </div>
+                          <small className="muted">{new Date(review.createdAt).toLocaleDateString()}</small>
+                        </div>
+                        <p style={{ fontSize: "14px", lineHeight: "1.5", margin: 0 }}>{review.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="muted">No reviews yet. Be the first to review this product!</p>
+              )}
+              <button
+                type="button"
+                className="button ghost"
+                onClick={() => setReviewModal({ product: productDetailModal })}
+                style={{ marginTop: "12px" }}
+              >
+                <Star size={15} /> Write a review
+              </button>
+            </div>
+          </>
         );
       })()}
       {reviewModal && (
@@ -3044,7 +3093,7 @@ function CustomerApp({
                   required
                   value={profileEmailInput}
                   onChange={(e) => setProfileEmailInput(e.target.value)}
-                  placeholder="you@smp.ng"
+                  placeholder="you@gmail.com"
                 />
               </label>
               <label>
@@ -5960,7 +6009,7 @@ function SellerApp({
                     required
                     value={profileSellerEmail}
                     onChange={(e) => setProfileSellerEmail(e.target.value)}
-                    placeholder="you@university.edu"
+                    placeholder="you@gmail.com"
                   />
                 </label>
                 <label>
@@ -7492,7 +7541,7 @@ function AdminApp({
                     required
                     value={profileAdminEmail}
                     onChange={(e) => setProfileAdminEmail(e.target.value)}
-                    placeholder="you@university.edu"
+                    placeholder="you@gmail.com"
                   />
                 </label>
                 <label>
